@@ -1,0 +1,10 @@
+^C:\3DGRAFIKA\KLIMA3D\BUILD\WINDOWS-MSVC-X64\CMAKEFILES\3D87A6D53BF8A54A1583BCA5E31CAF25\GENERATE.STAMP.RULE
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/3Dgrafika/klima3d -BC:/3Dgrafika/klima3d/build/windows-msvc-x64 --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file C:/3Dgrafika/klima3d/build/windows-msvc-x64/AC_Simulation_3D.sln
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

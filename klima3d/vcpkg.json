@@ -1,0 +1,12 @@
+{
+  "name": "ac-simulation-3d",
+  "version-string": "0.1.0",
+  "description": "3D Air Conditioner Simulation (OpenGL 3.3 core) - deps via vcpkg",
+  "dependencies": [
+    "glfw3",
+    "glm",
+    "glad"
+  ]
+}
+
+

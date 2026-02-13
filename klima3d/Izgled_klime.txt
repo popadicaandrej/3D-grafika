@@ -1,0 +1,391 @@
+================================================================================
+IZGLED KLIMA UREĐAJA - IZVOĐENJE KODA
+================================================================================
+Ovaj dokument sadrži tačne segmente koda koji definišu vizuelni izgled i 
+pozicioniranje delova klima uređaja u 2D i 3D implementacijama.
+
+================================================================================
+1) 2D — AC BODY (TELO KLIME)
+================================================================================
+
+File path: 2Dgrafika/src/main.cpp
+Function: createRectangle()
+Location: Lines 1354, 1591
+
+Code segment:
+--------------------------------------------------------------------------------
+Rectangle bodyRect = createRectangle(0.0f, 0.0f, 0.8f, 0.3f);              // Telo klime
+--------------------------------------------------------------------------------
+
+Rectangle createRectangle(float centerX, float centerY, float width, float height)
+{
+    Rectangle rect;
+    rect.centerX = centerX;   // Sačuvaj centar X
+    rect.centerY = centerY;   // Sačuvaj centar Y
+    rect.width = width;       // Sačuvaj širinu
+    rect.height = height;     // Sačuvaj visinu
+
+    float halfWidth = width * 0.5f;    // Polovina širine (za izračunavanje uglova)
+    float halfHeight = height * 0.5f;  // Polovina visine
+
+    // Definiši 4 vertexa pravougaonika (TRIANGLE_STRIP format):
+    // Donji levi, donji desni, gornji levi, gornji desni
+    // Svaki vertex ima: [x, y, u, v] gde su (u, v) teksturne koordinate
+    float vertices[] = {
+        centerX - halfWidth, centerY - halfHeight, 0.0f, 0.0f,  // Donji levi ugao (u=0, v=0)
+        centerX + halfWidth, centerY - halfHeight, 1.0f, 0.0f,  // Donji desni ugao (u=1, v=0)
+        centerX - halfWidth, centerY + halfHeight, 0.0f, 1.0f,  // Gornji levi ugao (u=0, v=1)
+        centerX + halfWidth, centerY + halfHeight, 1.0f, 1.0f   // Gornji desni ugao (u=1, v=1)
+    };
+    ...
+}
+
+drawRectangle(shaderProgram, bodyRect, bodyR, bodyG, bodyB, 1.0f);
+--------------------------------------------------------------------------------
+
+Key values:
+- BODY_CENTER_X = 0.0f (centar u NDC koordinatama)
+- BODY_CENTER_Y = 0.0f (centar u NDC koordinatama)
+- BODY_WIDTH = 0.8f (širina u NDC koordinatama)
+- BODY_HEIGHT = 0.3f (visina u NDC koordinatama)
+- Coordinate system: NDC (Normalized Device Coordinates) [-1, 1] x [-1, 1]
+- Origin: Centar ekrana (0.0, 0.0)
+- Vertices calculated as: center ± halfWidth/halfHeight
+
+================================================================================
+2) 2D — FLAP (PREČAGA)
+================================================================================
+
+File path: 2Dgrafika/src/main.cpp
+Function: createRectangle(), main loop
+Location: Lines 1355, 1606-1638
+
+Code segment:
+--------------------------------------------------------------------------------
+Rectangle ventRect = createRectangle(0.0f, -0.25f, 0.7f, 0.08f);            // Prečaga (flap) - pozicija se menja tokom animacije
+--------------------------------------------------------------------------------
+
+        float closedHeight = 0.03f;
+        float openHeight = 0.08f;
+        float currentHeight = closedHeight + ventOpenProgress * (openHeight - closedHeight);
+        float ventTopY = -0.15f;
+        float ventBottomY = ventTopY - currentHeight;
+        float ventVertices[] = {
+            -0.35f, ventTopY, 0.0f, 0.0f,
+             0.35f, ventTopY, 1.0f, 0.0f,
+            -0.35f, ventBottomY, 0.0f, 1.0f,
+             0.35f, ventBottomY, 1.0f, 1.0f
+        };
+        
+        glBindVertexArray(ventRect.VAO);
+        glBindBuffer(GL_ARRAY_BUFFER, ventRect.VBO);
+        glBufferData(GL_ARRAY_BUFFER, sizeof(ventVertices), ventVertices, GL_DYNAMIC_DRAW);
+        ...
+        glUniform4f(colorLocation, 0.0f, 0.0f, 0.0f, 1.0f);
+        ...
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+--------------------------------------------------------------------------------
+
+Key values:
+- FLAP_INITIAL_CENTER_X = 0.0f
+- FLAP_INITIAL_CENTER_Y = -0.25f
+- FLAP_INITIAL_WIDTH = 0.7f
+- FLAP_INITIAL_HEIGHT = 0.08f
+- FLAP_CLOSED_HEIGHT = 0.03f
+- FLAP_OPEN_HEIGHT = 0.08f
+- FLAP_TOP_Y = -0.15f (fiksna gornja pozicija)
+- FLAP_LEFT_X = -0.35f
+- FLAP_RIGHT_X = 0.35f
+- FLAP_COLOR = (0.0f, 0.0f, 0.0f, 1.0f) (crna)
+- ventOpenProgress: animacija 0.0 (zatvoreno) → 1.0 (otvoreno)
+- Position relative to AC body: Y offset = -0.25f (ispod centra tela)
+
+================================================================================
+3) 2D — LED INDICATOR
+================================================================================
+
+File path: 2Dgrafika/src/main.cpp
+Function: createCircle()
+Location: Lines 1359, 1417-1419, 1701-1704
+
+Code segment:
+--------------------------------------------------------------------------------
+Circle ledIndicator = createCircle(0.35f, 0.12f, 0.02f, 16);                // LED indikator (klikabilan)
+--------------------------------------------------------------------------------
+
+    float ledPosX = 0.35f;                 // X pozicija LED indikatora u NDC
+    float ledPosY = 0.12f;                 // Y pozicija LED indikatora u NDC
+    float ledRadius = 0.02f;               // Poluprečnik LED indikatora (za detekciju klika)
+--------------------------------------------------------------------------------
+
+        if (isOn && !basinFull)
+            drawCircle(shaderProgram, ledIndicator, 0.0f, 1.0f, 0.0f, 1.0f);
+        else
+            drawCircle(shaderProgram, ledIndicator, 1.0f, 0.0f, 0.0f, 1.0f);
+--------------------------------------------------------------------------------
+
+Key values:
+- LED_CENTER_X = 0.35f (NDC koordinate)
+- LED_CENTER_Y = 0.12f (NDC koordinate)
+- LED_RADIUS = 0.02f (NDC koordinate)
+- LED_SEGMENTS = 16 (broj segmenata za krug)
+- LED_COLOR_ON = (0.0f, 1.0f, 0.0f, 1.0f) (zelena)
+- LED_COLOR_OFF = (1.0f, 0.0f, 0.0f, 1.0f) (crvena)
+- Position relative to AC body: X offset = +0.35f (desno), Y offset = +0.12f (gore)
+
+================================================================================
+4) 2D — SCREENS (3 EKRANČIĆA)
+================================================================================
+
+File path: 2Dgrafika/src/main.cpp
+Function: createRectangle()
+Location: Lines 1362-1386, 1775-1777
+
+Code segment:
+--------------------------------------------------------------------------------
+    // Izračunaj pozicije ekrančića tako da budu unutar klime
+    // Telo klime: centerX = 0.0f, width = 0.8f → desna ivica = 0.4f
+    float klimaRightEdge = 0.4f;
+    float screenWidth1 = 0.10f;  // Širina prvog ekrančića
+    float screenWidth2 = 0.10f;  // Širina drugog ekrančića
+    float screenWidth3 = 0.06f;  // Širina trećeg ekrančića
+    float gap = 0.11f;  // Razmak između ekrančića (između centara)
+    
+    // Ukupna širina = širine ekrančića + razmaci
+    float totalWidth = screenWidth1 + gap + screenWidth2 + gap + screenWidth3;
+    
+    // Margin od desne ivice klime
+    float margin = 0.01f;
+    
+    // Početna pozicija (leva ivica prvog ekrančića)
+    float screenStartX = klimaRightEdge - totalWidth - margin;
+    
+    // Pozicije centara ekrančića
+    float screen1CenterX = screenStartX + screenWidth1 * 0.5f;
+    float screen2CenterX = screen1CenterX + screenWidth1 * 0.5f + gap + screenWidth2 * 0.5f;
+    float screen3CenterX = screen2CenterX + screenWidth2 * 0.5f + gap + screenWidth3 * 0.5f;
+    
+    Rectangle screen1Rect = createRectangle(screen1CenterX, 0.05f, screenWidth1, 0.05f);        // Ekran 1: izmerena temperatura
+    Rectangle screen2Rect = createRectangle(screen2CenterX, 0.05f, screenWidth2, 0.05f);       // Ekran 2: željena temperatura
+    Rectangle screen3Rect = createRectangle(screen3CenterX, 0.05f, screenWidth3, 0.05f);       // Ekran 3: status ikona
+--------------------------------------------------------------------------------
+
+        drawRectangle(shaderProgram, screen1Rect, 0.2f, 0.2f, 0.2f, 1.0f);
+        drawRectangle(shaderProgram, screen2Rect, 0.2f, 0.2f, 0.2f, 1.0f);
+        drawRectangle(shaderProgram, screen3Rect, 0.2f, 0.2f, 0.2f, 1.0f);
+--------------------------------------------------------------------------------
+
+Key values:
+- KLIMA_RIGHT_EDGE = 0.4f (desna ivica tela klime)
+- SCREEN1_WIDTH = 0.10f
+- SCREEN2_WIDTH = 0.10f
+- SCREEN3_WIDTH = 0.06f
+- SCREEN_HEIGHT = 0.05f (sva tri ekrana)
+- SCREEN_GAP = 0.11f (razmak između centara)
+- SCREEN_MARGIN = 0.01f (margin od desne ivice klime)
+- SCREEN_CENTER_Y = 0.05f (sva tri ekrana)
+- SCREEN_COLOR_OFF = (0.2f, 0.2f, 0.2f, 1.0f) (tamno siva, OFF stanje)
+- Position calculation: Aligned horizontally, positioned from right edge of AC body
+- screen1CenterX, screen2CenterX, screen3CenterX: calculated dynamically based on widths and gaps
+
+================================================================================
+5) 3D — AC BODY (TELO KLIME)
+================================================================================
+
+File path: klima3d/main.cpp
+Class: ACModel
+Location: Lines 76-112, 125-127
+
+Code segment:
+--------------------------------------------------------------------------------
+class ACModel {
+private:
+    glm::vec3 position;
+    glm::vec3 scale;
+    ...
+public:
+    ACModel() 
+        : position(glm::vec3(0.0f, 2.0f, -3.0f))
+        , scale(glm::vec3(1.8f, 0.35f, 0.25f))
+        , bodyMesh(Mesh::createCube(1.0f))
+        ...
+        , body{bodyMesh, glm::vec3(0.9f, 0.9f, 0.9f), glm::vec3(0.0f), glm::vec3(1.0f)}
+        ...
+    {}
+    
+    void Draw(Shader& shader, const glm::mat4& view, const glm::mat4& projection, const glm::vec3& viewPos) {
+        glm::mat4 acModel = glm::mat4(1.0f);
+        acModel = glm::translate(acModel, position);
+        acModel = glm::scale(acModel, scale);
+        ...
+        shader.setMat4("model", body.getModelMatrix(acModel));
+        shader.setVec3("objectColor", body.objectColor);
+        body.mesh->draw();
+        ...
+    }
+};
+--------------------------------------------------------------------------------
+
+Key values:
+- BODY_POSITION = (0.0f, 2.0f, -3.0f) (world space)
+- BODY_SCALE = (1.8f, 0.35f, 0.25f) (width, height, depth)
+- BODY_COLOR = (0.9f, 0.9f, 0.9f) (svetlo siva)
+- BODY_LOCAL_POSITION = (0.0f, 0.0f, 0.0f) (relative to root)
+- BODY_LOCAL_SCALE = (1.0f, 1.0f, 1.0f) (no additional scaling)
+- Base mesh: Cube with size 1.0f (scaled by BODY_SCALE)
+- Transform order: translate(position) → scale(scale) → (body local transform)
+
+================================================================================
+6) 3D — FLAP (PREČAGA)
+================================================================================
+
+File path: klima3d/main.cpp
+Class: ACModel
+Location: Lines 102, 129-131
+
+Code segment:
+--------------------------------------------------------------------------------
+        , flap{flapMesh, glm::vec3(0.7f, 0.7f, 0.75f), glm::vec3(0.0f, -0.2f, 0.15f), glm::vec3(1.6f, 0.05f, 0.05f)}
+        ...
+        shader.setMat4("model", flap.getModelMatrix(acModel));
+        shader.setVec3("objectColor", flap.objectColor);
+        flap.mesh->draw();
+--------------------------------------------------------------------------------
+
+struct Renderable {
+    Mesh* mesh;
+    glm::vec3 objectColor;
+    glm::vec3 localPosition;
+    glm::vec3 scale;
+    
+    glm::mat4 getModelMatrix(const glm::mat4& parentModel) const {
+        glm::mat4 model = parentModel;
+        model = glm::translate(model, localPosition);
+        model = glm::scale(model, scale);
+        return model;
+    }
+};
+--------------------------------------------------------------------------------
+
+Key values:
+- FLAP_COLOR = (0.7f, 0.7f, 0.75f) (svetlo siva sa blagim plavim tonom)
+- FLAP_LOCAL_POSITION = (0.0f, -0.2f, 0.15f) (relative to AC body)
+  - X offset: 0.0f (centrirano)
+  - Y offset: -0.2f (ispod centra tela)
+  - Z offset: 0.15f (ispred tela, blago izdignuto)
+- FLAP_SCALE = (1.6f, 0.05f, 0.05f) (width, height, thickness)
+- Base mesh: Cube with size 1.0f (scaled by FLAP_SCALE)
+- Transform: parentModel (AC body) → translate(localPosition) → scale(scale)
+
+================================================================================
+7) 3D — LED INDICATOR
+================================================================================
+
+File path: klima3d/main.cpp
+Function: createDisk()
+Class: ACModel
+Location: Lines 38-60, 99, 103, 133-138
+
+Code segment:
+--------------------------------------------------------------------------------
+Mesh* createDisk(float radius, int segments) {
+    std::vector<Vertex> vertices;
+    std::vector<unsigned int> indices;
+    
+    vertices.push_back({{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {0.5f, 0.5f}});
+    
+    for (int i = 0; i <= segments; ++i) {
+        float angle = 2.0f * static_cast<float>(M_PI) * static_cast<float>(i) / static_cast<float>(segments);
+        float x = radius * std::cos(angle);
+        float y = radius * std::sin(angle);
+        float u = 0.5f + 0.5f * std::cos(angle);
+        float v = 0.5f + 0.5f * std::sin(angle);
+        vertices.push_back({{x, y, 0.0f}, {0.0f, 0.0f, 1.0f}, {u, v}});
+    }
+    
+    for (int i = 1; i <= segments; ++i) {
+        indices.push_back(0);
+        indices.push_back(i);
+        indices.push_back(i + 1);
+    }
+    
+    return new Mesh(vertices, indices);
+}
+--------------------------------------------------------------------------------
+
+        , ledMesh(createDisk(1.0f, 16))
+        ...
+        , led{ledMesh, glm::vec3(0.15f, 0.0f, 0.0f), glm::vec3(-0.7f, 0.1f, 0.13f), glm::vec3(0.08f, 0.08f, 1.0f)}
+        ...
+        glm::mat4 ledModel = acModel;
+        ledModel = glm::translate(ledModel, led.localPosition);
+        ledModel = glm::scale(ledModel, glm::vec3(led.scale.x, led.scale.y, 1.0f));
+        shader.setMat4("model", ledModel);
+        shader.setVec3("objectColor", led.objectColor);
+        led.mesh->draw();
+--------------------------------------------------------------------------------
+
+Key values:
+- LED_BASE_RADIUS = 1.0f (mesh generation)
+- LED_SEGMENTS = 16 (broj segmenata za disk)
+- LED_COLOR = (0.15f, 0.0f, 0.0f) (tamno crvena, OFF stanje)
+- LED_LOCAL_POSITION = (-0.7f, 0.1f, 0.13f) (relative to AC body)
+  - X offset: -0.7f (levo od centra tela)
+  - Y offset: 0.1f (blago iznad centra tela)
+  - Z offset: 0.13f (ispred tela)
+- LED_SCALE = (0.08f, 0.08f, 1.0f) (radius X, radius Y, thickness Z)
+- LED_NORMAL = (0.0f, 0.0f, 1.0f) (facing +Z direction)
+- Transform: parentModel (AC body) → translate(localPosition) → scale(scale.x, scale.y, 1.0f)
+- Mesh generation: Center vertex at (0,0,0) + perimeter vertices in XY plane
+
+================================================================================
+8) 3D — SCREENS (3 EKRANČIĆA)
+================================================================================
+
+File path: klima3d/main.cpp
+Class: ACModel
+Location: Lines 104-106, 140-150
+
+Code segment:
+--------------------------------------------------------------------------------
+        , screen1{screenMesh, glm::vec3(0.05f, 0.05f, 0.05f), glm::vec3(-0.5f, 0.1f, 0.13f), glm::vec3(0.15f, 0.08f, 0.01f)}
+        , screen2{screenMesh, glm::vec3(0.05f, 0.05f, 0.05f), glm::vec3(0.0f, 0.1f, 0.13f), glm::vec3(0.15f, 0.08f, 0.01f)}
+        , screen3{screenMesh, glm::vec3(0.05f, 0.05f, 0.05f), glm::vec3(0.5f, 0.1f, 0.13f), glm::vec3(0.15f, 0.08f, 0.01f)}
+        ...
+        shader.setMat4("model", screen1.getModelMatrix(acModel));
+        shader.setVec3("objectColor", screen1.objectColor);
+        screen1.mesh->draw();
+        
+        shader.setMat4("model", screen2.getModelMatrix(acModel));
+        shader.setVec3("objectColor", screen2.objectColor);
+        screen2.mesh->draw();
+        
+        shader.setMat4("model", screen3.getModelMatrix(acModel));
+        shader.setVec3("objectColor", screen3.objectColor);
+        screen3.mesh->draw();
+--------------------------------------------------------------------------------
+
+Key values:
+- SCREEN_COLOR = (0.05f, 0.05f, 0.05f) (gotovo crna, OFF stanje)
+- SCREEN_SCALE = (0.15f, 0.08f, 0.01f) (width, height, thickness)
+- SCREEN1_LOCAL_POSITION = (-0.5f, 0.1f, 0.13f)
+  - X offset: -0.5f (levo od centra tela)
+  - Y offset: 0.1f (blago iznad centra tela)
+  - Z offset: 0.13f (ispred tela)
+- SCREEN2_LOCAL_POSITION = (0.0f, 0.1f, 0.13f)
+  - X offset: 0.0f (centrirano)
+  - Y offset: 0.1f (blago iznad centra tela)
+  - Z offset: 0.13f (ispred tela)
+- SCREEN3_LOCAL_POSITION = (0.5f, 0.1f, 0.13f)
+  - X offset: 0.5f (desno od centra tela)
+  - Y offset: 0.1f (blago iznad centra tela)
+  - Z offset: 0.13f (ispred tela)
+- SCREEN_SPACING = 0.5f (razmak između centara ekrana: -0.5, 0.0, 0.5)
+- Base mesh: Cube with size 1.0f (scaled by SCREEN_SCALE)
+- Transform: parentModel (AC body) → translate(localPosition) → scale(scale)
+- All screens share the same mesh (screenMesh) and color
+
+================================================================================
+KRAJ DOKUMENTA
+================================================================================
+

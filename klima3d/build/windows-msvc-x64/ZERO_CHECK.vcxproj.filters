@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="C:\3Dgrafika\klima3d\build\windows-msvc-x64\CMakeFiles\3d87a6d53bf8a54a1583bca5e31caf25\generate.stamp.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{CC6E1253-5A13-31BD-BEBE-EF737088B530}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>
